@@ -14,6 +14,14 @@
 USE E_BatterySwap;
 GO
 
+-- Required for filtered indexes and writes to indexed columns, including sqlcmd sessions.
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
 SET XACT_ABORT ON;
 
 BEGIN TRY
@@ -21,7 +29,15 @@ BEGIN TRY
 
     DECLARE @Now DATETIME2(3) = SYSUTCDATETIME();
 
+    IF EXISTS (SELECT 1 FROM dbo.Users GROUP BY UPPER(LTRIM(RTRIM(Email))) HAVING COUNT_BIG(*) > 1)
+        OR EXISTS (SELECT 1 FROM dbo.Vehicle GROUP BY UPPER(LTRIM(RTRIM(LicensePlate))) HAVING COUNT_BIG(*) > 1)
+        THROW 51000, 'Resolve duplicate normalized email/license plate identifiers before seeding.', 1;
+
     /* 1. Roles */
+    IF NOT EXISTS (SELECT 1 FROM dbo.Role WHERE RoleCode = 'STAFF')
+        INSERT INTO dbo.Role (RoleCode, RoleName, Description, IsActive)
+        VALUES ('STAFF', N'Nhân viên', N'Vận hành và giám sát trạm', 1);
+
     IF NOT EXISTS (SELECT 1 FROM dbo.Role WHERE RoleCode = 'ADMIN')
         INSERT INTO dbo.Role (RoleCode, RoleName, Description, IsActive)
         VALUES ('ADMIN', N'Quản trị viên', N'Quản lý hệ thống và trạm đổi pin', 1);
@@ -35,7 +51,7 @@ BEGIN TRY
 
     /* 2. Demo accounts
        Replace PasswordHash before attempting to log in. */
-    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'admin@ebatteryswap.local')
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE UPPER(LTRIM(RTRIM(Email))) = N'ADMIN@EBATTERYSWAP.LOCAL')
         INSERT INTO dbo.Users
             (RoleId, FullName, PhoneNumber, Email, PasswordHash, Status, CreatedAt)
         VALUES
@@ -43,7 +59,7 @@ BEGIN TRY
              N'admin@ebatteryswap.local', N'REPLACE_WITH_VALID_PASSWORD_HASH',
              'ACTIVE', @Now);
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE Email = N'customer@ebatteryswap.local')
+    IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE UPPER(LTRIM(RTRIM(Email))) = N'CUSTOMER@EBATTERYSWAP.LOCAL')
         INSERT INTO dbo.Users
             (RoleId, FullName, PhoneNumber, Email, PasswordHash, Status, CreatedAt)
         VALUES
@@ -52,17 +68,17 @@ BEGIN TRY
              'ACTIVE', @Now);
 
     DECLARE @CustomerUserId BIGINT =
-        (SELECT UserId FROM dbo.Users WHERE Email = N'customer@ebatteryswap.local');
+        (SELECT UserId FROM dbo.Users WHERE UPPER(LTRIM(RTRIM(Email))) = N'CUSTOMER@EBATTERYSWAP.LOCAL');
 
     /* 3. Customer vehicle */
-    IF NOT EXISTS (SELECT 1 FROM dbo.Vehicle WHERE LicensePlate = N'29A-12345')
+    IF NOT EXISTS (SELECT 1 FROM dbo.Vehicle WHERE UPPER(LTRIM(RTRIM(LicensePlate))) = N'29A-12345')
         INSERT INTO dbo.Vehicle
             (UserId, LicensePlate, ModelName, BatteryCapacityCount, Status, CreatedAt)
         VALUES
             (@CustomerUserId, N'29A-12345', N'Electric Motorbike Demo', 2, 'ACTIVE', @Now);
 
     DECLARE @VehicleId BIGINT =
-        (SELECT VehicleId FROM dbo.Vehicle WHERE LicensePlate = N'29A-12345');
+        (SELECT VehicleId FROM dbo.Vehicle WHERE UPPER(LTRIM(RTRIM(LicensePlate))) = N'29A-12345');
 
     /* 4. Station */
     IF NOT EXISTS (SELECT 1 FROM dbo.Station WHERE StationCode = 'ST-HN-001')
@@ -128,7 +144,7 @@ BEGIN TRY
     INSERT INTO dbo.BatteryAssignment
         (BatteryId, VehicleId, AssignedAt, EndedAt, AssignmentSource, RecordedByUserId)
     SELECT b.BatteryId, @VehicleId, @Now, NULL, 'INITIAL_HANDOVER',
-           (SELECT UserId FROM dbo.Users WHERE Email = N'admin@ebatteryswap.local')
+           (SELECT UserId FROM dbo.Users WHERE UPPER(LTRIM(RTRIM(Email))) = N'ADMIN@EBATTERYSWAP.LOCAL')
     FROM dbo.Battery b
     WHERE b.SerialNumber IN (N'BAT-DEMO-005', N'BAT-DEMO-006')
       AND NOT EXISTS
@@ -136,7 +152,7 @@ BEGIN TRY
           SELECT 1
           FROM dbo.BatteryAssignment ba
           WHERE ba.BatteryId = b.BatteryId
-            AND ba.EndedAt IS NULL
+            -- Historical assignments must never be reopened by demo seeding.
       );
 
     /* 8. Initial telemetry history */
@@ -155,13 +171,13 @@ BEGIN TRY
 
     COMMIT TRANSACTION;
 
-    /* Summary: expected baseline counts are 2 roles, 2 users, 1 vehicle,
+    /* Summary: expected baseline counts are 3 roles, 2 users, 1 vehicle,
        1 station, 6 slots, 6 batteries, 2 active assignments, 6 telemetry rows. */
     SELECT 'Role' AS Entity, COUNT(*) AS Total
-    FROM dbo.Role WHERE RoleCode IN ('ADMIN', 'CUSTOMER')
+    FROM dbo.Role WHERE RoleCode IN ('ADMIN', 'STAFF', 'CUSTOMER')
     UNION ALL SELECT 'Users', COUNT(*) FROM dbo.Users
-        WHERE Email IN (N'admin@ebatteryswap.local', N'customer@ebatteryswap.local')
-    UNION ALL SELECT 'Vehicle', COUNT(*) FROM dbo.Vehicle WHERE LicensePlate = N'29A-12345'
+        WHERE UPPER(LTRIM(RTRIM(Email))) IN (N'ADMIN@EBATTERYSWAP.LOCAL', N'CUSTOMER@EBATTERYSWAP.LOCAL')
+    UNION ALL SELECT 'Vehicle', COUNT(*) FROM dbo.Vehicle WHERE UPPER(LTRIM(RTRIM(LicensePlate))) = N'29A-12345'
     UNION ALL SELECT 'Station', COUNT(*) FROM dbo.Station WHERE StationCode = 'ST-HN-001'
     UNION ALL SELECT 'Slot', COUNT(*) FROM dbo.Slot WHERE StationId = @StationId
     UNION ALL SELECT 'Battery', COUNT(*) FROM dbo.Battery WHERE SerialNumber LIKE N'BAT-DEMO-%'

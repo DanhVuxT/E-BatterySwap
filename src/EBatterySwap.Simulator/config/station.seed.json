@@ -1,0 +1,21 @@
+{
+  "stationId": 1,
+  "stationCode": "ST-HN-001",
+  "stationName": "Trạm đổi pin Demo Cầu Giấy",
+  "slots": [
+    {"slotId": 1, "slotNumber": 1, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": 1},
+    {"slotId": 2, "slotNumber": 2, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": 2},
+    {"slotId": 3, "slotNumber": 3, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": 3},
+    {"slotId": 4, "slotNumber": 4, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": 4},
+    {"slotId": 5, "slotNumber": 5, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": null},
+    {"slotId": 6, "slotNumber": 6, "doorStatus": "Closed", "lockStatus": "Locked", "batteryId": null}
+  ],
+  "batteries": [
+    {"batteryId": 1, "serialNumber": "BAT-DEMO-001", "soc": 92, "soh": 99, "temperature": 28.5},
+    {"batteryId": 2, "serialNumber": "BAT-DEMO-002", "soc": 78, "soh": 98, "temperature": 29},
+    {"batteryId": 3, "serialNumber": "BAT-DEMO-003", "soc": 55, "soh": 97, "temperature": 30},
+    {"batteryId": 4, "serialNumber": "BAT-DEMO-004", "soc": 31, "soh": 96, "temperature": 31.5, "status": "Warning"},
+    {"batteryId": 5, "serialNumber": "BAT-DEMO-005", "soc": 85, "soh": 99, "temperature": 27.5},
+    {"batteryId": 6, "serialNumber": "BAT-DEMO-006", "soc": 88, "soh": 99, "temperature": 27}
+  ]
+}

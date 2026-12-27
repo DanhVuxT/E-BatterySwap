@@ -1,0 +1,8 @@
+# Use only with -p ebatteryswap-smoke and docker-compose.yml.
+# Keeps smoke-test SQL private and serves the API on loopback port 18080.
+services:
+  sqlserver:
+    ports: !reset []
+  api:
+    ports: !override
+      - "127.0.0.1:18080:8080"

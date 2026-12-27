@@ -7,6 +7,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     : DbContext(options)
 {
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<AccountChallenge> AccountChallenges => Set<AccountChallenge>();
+    public DbSet<AccountMail> AccountMails => Set<AccountMail>();
+    public DbSet<RevokedSession> RevokedSessions => Set<RevokedSession>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<Battery> Batteries => Set<Battery>();
@@ -20,6 +23,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<StationCommand> StationCommands => Set<StationCommand>();
     public DbSet<StationEvent> StationEvents => Set<StationEvent>();
     public DbSet<Alert> Alerts => Set<Alert>();
+    public DbSet<ApiRequestRecord> ApiRequestRecords => Set<ApiRequestRecord>();
+    public DbSet<SwapItemPlan> SwapItemPlans => Set<SwapItemPlan>();
+    public DbSet<ResourceReservation> ResourceReservations => Set<ResourceReservation>();
+    public DbSet<StationCredential> StationCredentials => Set<StationCredential>();
+    public DbSet<CommandDelivery> CommandDeliveries => Set<CommandDelivery>();
+    public DbSet<OperationAudit> OperationAudits => Set<OperationAudit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "E-BatterySwap",
+    "slug": "ebatteryswap",
+    "scheme": "ebatteryswap",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "vn.ebatteryswap.customer"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép quét mã QR tại trạm đổi pin.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dùng vị trí để tìm trạm đổi pin gần bạn."
+        }
+      ],
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-font"
+    ]
+  }
+}

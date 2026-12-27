@@ -1,0 +1,32 @@
+name: ebatteryswap-core-tests
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: Y
+      # Disposable test server only; never use these credentials in development/production.
+      MSSQL_SA_PASSWORD: CoreTests_Only_3948!
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -o /dev/null']
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  tests:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    working_dir: /work
+    volumes:
+      - .:/work
+      - nuget-cache:/root/.nuget/packages
+    environment:
+      TestMailHost: mailpit
+      TestSqlConnection: Server=db;Database=master;User Id=sa;Password=CoreTests_Only_3948!;TrustServerCertificate=True
+    depends_on:
+      mailpit:
+        condition: service_started
+      db:
+        condition: service_healthy
+    command: dotnet test EBatterySwap.sln
+  mailpit:
+    image: axllent/mailpit:v1.27
+volumes:
+  nuget-cache:

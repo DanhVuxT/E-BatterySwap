@@ -1,0 +1,61 @@
+name: ebatteryswap-stage7
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${STAGE7_SQL_PASSWORD:?Use tests/stage7/Run-Stage7.ps1}
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b -o /dev/null']
+      interval: 3s
+      timeout: 3s
+      retries: 50
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    environment:
+      MSSQL_SA_PASSWORD: ${STAGE7_SQL_PASSWORD:?Required}
+    volumes:
+      - ./docs/database:/sql:ro
+      - ./docker/db-init.sh:/db-init.sh:ro
+    entrypoint: [/bin/bash, /db-init.sh]
+  api:
+    build: .
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+      mailpit: {condition: service_started}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DemoAccounts__Enabled: "false"
+      AuthRateLimit__PermitLimit: "1000"
+      Jwt__SigningKey: ${STAGE7_JWT_KEY:?Required}
+      ConnectionStrings__DefaultConnection: Server=sqlserver;Database=E_BatterySwap;User Id=sa;Password=${STAGE7_SQL_PASSWORD};TrustServerCertificate=True;Connect Timeout=3
+      Mail__Enabled: "true"
+      Mail__Host: mailpit
+      Mail__Port: "1025"
+      DataProtection__KeyPath: /keys
+      SimulatorCors__AllowedOrigins__0: http://127.0.0.1:18150
+      SimulatorCors__AllowedOrigins__1: http://localhost:18150
+    volumes:
+      - keys:/keys
+    ports: ["127.0.0.1:18180:8080"]
+  web:
+    build:
+      context: .
+      dockerfile: docker/stage7/Web.Dockerfile
+    depends_on: [api]
+    ports: ["127.0.0.1:18173:80"]
+  simulator:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./src/EBatterySwap.Simulator:/usr/share/nginx/html:ro
+    ports: ["127.0.0.1:18150:80"]
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:18025:8025"]
+volumes:
+  sql-data:
+  keys:

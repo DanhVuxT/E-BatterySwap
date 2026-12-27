@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+const api='http://127.0.0.1:18180',web='http://127.0.0.1:18173';
+async function admin(request){const r=await request.post(api+'/api/auth/login',{data:{email:process.env.BootstrapAdmin__Email,password:process.env.BootstrapAdmin__Password}});expect(r.status()).toBe(200);return{Authorization:`Bearer ${(await r.json()).data.accessToken}`};}
+async function login(page){await page.goto(web+'/login');await page.getByLabel('Email',{exact:true}).fill(process.env.BootstrapAdmin__Email);await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.BootstrapAdmin__Password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.getByRole('heading',{name:'Tổng quan vận hành',exact:true})).toBeVisible();}
+test('Web hands over a storage battery to a vehicle and persists its serial projection',async({page,request})=>{
+ const headers=await admin(request),tag=crypto.randomUUID(),email=`handover-ui-${tag}@stage7.test`,password=`Initial!${tag}Aa`;
+ expect((await request.post(api+'/api/auth/register',{data:{email,password,fullName:'Khách bàn giao UI'}})).status()).toBe(201);
+ let r=await request.post(api+'/api/auth/login',{data:{email,password}});const customer={Authorization:`Bearer ${(await r.json()).data.accessToken}`};
+ r=await request.post(api+'/api/vehicles',{headers:customer,data:{licensePlate:`UI-${tag.slice(0,8)}`,modelName:'Bàn giao UI',batteryCapacityCount:1}});expect(r.status()).toBe(201);const vehicle=(await r.json()).data;
+ r=await request.post(api+'/api/batteries',{headers,data:{serialNumber:`HANDOVER-UI-${tag}`}});expect(r.status()).toBe(201);const battery=(await r.json()).data;
+ expect((await request.patch(`${api}/api/batteries/${battery.batteryId}/operational-status`,{headers,data:{status:'Normal',reason:'Prepare handover fixture'}})).status()).toBe(200);
+ await login(page);await page.locator('nav a[href="/handovers"]').click();await page.getByLabel('Tên, mã khách, email hoặc điện thoại').fill(email);await page.getByRole('button',{name:'Tìm khách hàng',exact:true}).click();await page.getByRole('button',{name:/^Chọn khách #/}).click();await page.getByRole('combobox',{name:/^Phương tiện/}).selectOption(String(vehicle.vehicleId));await page.getByRole('checkbox',{name:battery.serialNumber,exact:true}).check();await page.getByRole('button',{name:'Xác nhận đã bàn giao',exact:true}).click();await expect(page.getByText('Đã ghi nhận bàn giao.',{exact:true})).toBeVisible();await page.reload();
+ r=await request.get(`${api}/api/vehicles/${vehicle.vehicleId}/assignments`,{headers:customer});expect(r.status()).toBe(200);const rows=(await r.json()).data.items.filter(x=>!x.endedAt);expect(rows).toHaveLength(1);expect(rows[0].serialNumber).toBe(battery.serialNumber);
+ await page.getByLabel('ID xe',{exact:true}).fill(String(vehicle.vehicleId));await page.getByRole('button',{name:'Lọc bàn giao',exact:true}).click();const history=page.getByRole('row').filter({hasText:battery.serialNumber});await expect(history).toBeVisible();await history.getByRole('button',{name:'Xác nhận pin đã về kho',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByLabel('Lý do / ghi chú',{exact:true}).fill('Đã nhận pin thực tế');await dialog.getByRole('button',{name:'Xác nhận',exact:true}).click();await expect(dialog).toBeHidden();r=await request.get(`${api}/api/batteries/${battery.batteryId}`,{headers});expect((await r.json()).data.locationType).toBe('Storage');
+});
+test('Web acknowledges and resolves alert with current version; stale version returns 409',async({page,request})=>{
+ const headers=await admin(request),f=JSON.parse(await readFile(`.stage7/${process.env.STAGE7_RUN_ID}/browser-fixture.json`,'utf8')).find(f=>f.scenario==='reload');
+ const r=await request.post(`${api}/api/simulator/stations/${f.station.stationId}/events`,{headers:f.headers,data:{version:1,eventIdentifier:crypto.randomUUID(),eventType:'FAULT',occurredAt:new Date().toISOString(),slotId:f.slots[0].slotId,payload:{version:1,code:'DOOR_FAULT'}}});expect(r.status()).toBe(202);
+ let alert;await expect.poll(async()=>{const q=await request.get(`${api}/api/alerts?stationId=${f.station.stationId}&pageSize=100`,{headers});alert=(await q.json()).data.items.find(x=>x.alertType==='DoorFault'&&x.status==='Open');return Boolean(alert);}).toBe(true);
+ const oldVersion=alert.version;
+ await login(page);await page.locator('nav a[href="/alerts"]').click();
+ const row=page.locator('tbody tr').filter({has:page.locator('td:nth-child(2)').filter({hasText:new RegExp(`^${f.station.stationId}$`)})}).filter({hasText:'Station reported a fault'});
+ await expect(row).toHaveCount(1);await row.getByRole('button',{name:'Tiếp nhận',exact:true}).click();let dialog=page.getByRole('dialog');await dialog.getByLabel('Lý do / ghi chú',{exact:true}).fill('Đã kiểm tra cảnh báo test');await dialog.getByRole('button',{name:'Xác nhận',exact:true}).click();await expect(dialog).toBeHidden();await expect(row).toContainText('Đã tiếp nhận');
+ expect((await request.post(`${api}/api/alerts/${alert.alertId}/resolve`,{headers,data:{version:oldVersion,reason:'Stale version must fail'}})).status()).toBe(409);
+ await row.getByRole('button',{name:'Xác nhận đã xử lý',exact:true}).click();dialog=page.getByRole('dialog');await dialog.getByLabel('Lý do / ghi chú',{exact:true}).fill('Hoàn tất kiểm thử cảnh báo');await dialog.getByRole('button',{name:'Xác nhận',exact:true}).click();await expect(dialog).toBeHidden();await page.reload();
+ const final=await request.get(`${api}/api/alerts/${alert.alertId}`,{headers});expect((await final.json()).data.status).toBe('Resolved');
+});

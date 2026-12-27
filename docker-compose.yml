@@ -23,7 +23,7 @@ services:
       start_period: 20s
 
   # Runs once: creates the database, applies schema.sql when the tables are
-  # missing, then loads seed-data.sql (safe to repeat).
+  # missing, seeds demo data only on initial creation, then ensures the role catalog.
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
     depends_on:
@@ -46,9 +46,22 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Mail__Enabled: "true"
+      Mail__Host: mailpit
+      Mail__Port: "1025"
+      DataProtection__KeyPath: /keys
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in the .env file}
       ConnectionStrings__DefaultConnection: Server=sqlserver;Database=E_BatterySwap;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
     ports:
       - "8080:8080"
+    volumes:
+      - account-keys:/keys
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   sqlserver-data:
+  account-keys:

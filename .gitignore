@@ -23,7 +23,24 @@ appsettings.*.local.json
 secrets.json
 .env
 .env.*
+!.env.example
+.superpowers/
+.superpowers-*.log
+
+## Generated artifact working files
+.chart-data-*/
+.codex-artifacts/
 
 ## OS
+node_modules/
+.stage7/
+playwright-report/
+test-results/
+dist/
+.expo/
+android/.gradle/
+android/local.properties
+*.apk
+*.aab
 .DS_Store
 Thumbs.db

@@ -24,5 +24,6 @@ ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 
 # Run as the non-root user built into the .NET images.
+RUN mkdir -p /keys && chown "$APP_UID" /keys
 USER $APP_UID
 ENTRYPOINT ["dotnet", "EBatterySwap.API.dll"]

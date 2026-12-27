@@ -4,6 +4,8 @@ namespace EBatterySwap.Domain.Entities;
 
 public class Alert
 {
+    public string? EpisodeKey { get; set; }
+    public byte[] RowVersion { get; set; } = [];
     public long AlertId { get; set; }
     public long StationId { get; set; }
     public long? EventId { get; set; }

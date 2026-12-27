@@ -1,4 +1,5 @@
 using EBatterySwap.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EBatterySwap.Infrastructure.Persistence.Configurations;

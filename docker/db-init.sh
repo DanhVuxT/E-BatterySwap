@@ -18,11 +18,18 @@ HAS_SCHEMA=$(run -d E_BatterySwap -h -1 -W \
 if [ "$HAS_SCHEMA" = "0" ]; then
   echo "[db-init] Applying schema.sql..."
   run -d E_BatterySwap -i /sql/schema.sql
+  echo "[db-init] Loading initial demo seed..."
+  run -i /sql/seed-data.sql
 else
   echo "[db-init] Schema already exists, skipping schema.sql."
 fi
 
-echo "[db-init] Loading seed-data.sql..."
-run -i /sql/seed-data.sql
+echo "[db-init] Ensuring role catalog (preserving operational data)..."
+run -d E_BatterySwap -i /sql/audit-core-identifiers.sql
+run -d E_BatterySwap -i /sql/roles.sql
 
+echo "[db-init] Applying versioned stage 4 upgrade..."
+run -d E_BatterySwap -i /sql/upgrades/001-stage4-foundation.sql
+
+run -d E_BatterySwap -i /sql/upgrades/002-stage6-account-security.sql
 echo "[db-init] Done."

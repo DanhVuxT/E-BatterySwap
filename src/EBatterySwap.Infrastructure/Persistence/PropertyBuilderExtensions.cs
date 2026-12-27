@@ -1,4 +1,5 @@
 using EBatterySwap.Infrastructure.Persistence.Converters;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace EBatterySwap.Infrastructure.Persistence;

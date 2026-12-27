@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../docs/database/upgrades/002-stage6-account-security.sql" Link="002-stage6-account-security.sql" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <ProjectReference Include="../../src/EBatterySwap.API/EBatterySwap.API.csproj" />
+    <Content Include="../../docs/database/schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/database/seed-data.sql" Link="seed-data.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/database/upgrades/001-stage4-foundation.sql" Link="001-stage4-foundation.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

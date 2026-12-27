@@ -1,5 +1,6 @@
 using EBatterySwap.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EBatterySwap.API.Controllers;
 
@@ -7,7 +8,7 @@ namespace EBatterySwap.API.Controllers;
 [Route("api/[controller]")]
 public sealed class HealthController : ControllerBase
 {
-    [HttpGet]
+    [HttpGet, AllowAnonymous]
     public IActionResult Get()
     {
         return Ok(new

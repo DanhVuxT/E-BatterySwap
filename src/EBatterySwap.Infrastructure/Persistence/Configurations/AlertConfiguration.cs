@@ -12,6 +12,8 @@ internal sealed class AlertConfiguration : IEntityTypeConfiguration<Alert>
         builder.HasKey(x => x.AlertId).HasName("PK_Alert");
 
         builder.Property(x => x.AlertType).HasMaxLength(40).IsUnicode(false).IsRequired();
+        builder.Property(x => x.EpisodeKey).HasMaxLength(150).IsUnicode(false);
+        builder.Property(x => x.RowVersion).IsRowVersion();
         builder.Property(x => x.Severity).HasEnumAsText(20);
         builder.Property(x => x.Title).HasMaxLength(150).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(500);

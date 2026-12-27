@@ -1,0 +1,23 @@
+{
+  "name": "ebatteryswap-clients",
+  "private": true,
+  "workspaces": [
+    "src/EBatterySwap.Web",
+    "src/EBatterySwap.Mobile",
+    "src/EBatterySwap.ClientShared"
+  ],
+  "scripts": {
+    "web": "npm run dev -w @ebs/web",
+    "build:web": "npm run build -w @ebs/web",
+    "test:clients": "npm run test -w @ebs/shared",
+    "android": "npm run android -w @ebs/mobile"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.10"
+    }
+  }
+}
